@@ -1,5 +1,5 @@
 version = 1
-revision = 2
+revision = 3
 requires-python = "==3.11.*"
 resolution-markers = [
     "sys_platform == 'linux'",
@@ -414,7 +414,7 @@ wheels = [
 
 [[package]]
 name = "distributor"
-version = "0.1.9"
+version = "0.1.11"
 source = { virtual = "." }
 dependencies = [
     { name = "aiosqlite" },
@@ -432,7 +432,7 @@ requires-dist = [
     { name = "dotenv", specifier = ">=0.9.9" },
     { name = "loguru", specifier = ">=0.7.0" },
     { name = "ruff", specifier = ">=0.12.4" },
-    { name = "swap-subnet", git = "https://github.com/Swap-Subnet/swap-subnet?rev=7.0.1" },
+    { name = "swap-subnet", git = "https://github.com/Swap-Subnet/swap-subnet?rev=7.1.0" },
 ]
 
 [[package]]
@@ -1456,8 +1456,8 @@ wheels = [
 
 [[package]]
 name = "swap-subnet"
-version = "7.0.1"
-source = { git = "https://github.com/Swap-Subnet/swap-subnet?rev=7.0.1#889648a3c31caf76cc13c49a70540efbde75c1fc" }
+version = "7.1.0"
+source = { git = "https://github.com/Swap-Subnet/swap-subnet?rev=7.1.0#877917fe5fda8e1d9909412764f1e90c267b3c7a" }
 dependencies = [
     { name = "annotated-types" },
     { name = "anyio" },

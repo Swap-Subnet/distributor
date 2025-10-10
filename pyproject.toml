@@ -1,6 +1,6 @@
 [project]
 name = "distributor"
-version = "0.1.10"
+version = "0.1.11"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
@@ -14,4 +14,4 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-swap-subnet = { git = "https://github.com/Swap-Subnet/swap-subnet", rev = "7.0.1" }
+swap-subnet = { git = "https://github.com/Swap-Subnet/swap-subnet", rev = "7.1.0" }
