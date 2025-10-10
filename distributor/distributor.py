@@ -6,7 +6,7 @@ import json
 import uuid
 import bittensor as bt
 from typing import Callable, Optional, List
-from swap.utils.taofi_subgraph import get_fees_in_range
+from swap.utils.taofi_subgraph import get_positions_with_scores, PositionInfo
 from swap.utils.association import get_associated_evm_keys
 import aiosqlite
 from zoneinfo import ZoneInfo
@@ -616,22 +616,20 @@ def calculate_lookback_seconds(
         return DEFAULT_LOOKBACK_SECONDS
 
 
-async def get_fees(
+async def get_scores(
     web3_provider: AsyncWeb3,
     subtensor: bt.AsyncSubtensor,
     block_start: int,
     block_end: int,
-) -> dict:
+) -> dict[int, PositionInfo]:
     # Get the fee growth for each LP position
-    fees_in_range, _ = await get_fees_in_range(
-        web3_provider=web3_provider, block_start=block_start, block_end=block_end
-    )
+    positions_with_scores = await get_positions_with_scores(block_number=block_end)
 
     # filter out the positions which have no position.total_fees_token1_equivalent
-    fees_in_range = {
+    positions_with_scores = {
         token_id: position_info
-        for token_id, position_info in fees_in_range.items()
-        if position_info.total_fees_token1_equivalent > 0
+        for token_id, position_info in positions_with_scores.items()
+        if position_info.reward_score > 0
     }
 
     # Get associated evm keys
@@ -649,7 +647,7 @@ async def get_fees(
 
     # Generate mapping from owners to token ids
     owners_to_token_ids = {}
-    for token_id, position_info in fees_in_range.items():
+    for token_id, position_info in positions_with_scores.items():
         # NOTE: we don't checksum the address here because associated_evm_keys and owners_to_token_ids have lowercased addresses
         owner = position_info.owner
         owners_to_token_ids.setdefault(owner, []).append(token_id)
@@ -667,7 +665,9 @@ async def get_fees(
             )
             blacklisted_token_ids.update(owners_to_token_ids[owner])
 
-    return {k: v for k, v in fees_in_range.items() if k not in blacklisted_token_ids}
+    return {
+        k: v for k, v in positions_with_scores.items() if k not in blacklisted_token_ids
+    }
 
 
 async def record_scores_for_distribution(
@@ -731,20 +731,20 @@ async def record_scores_for_distribution(
             logger.error("Web3 provider is not set. Cannot calculate fee growth.")
             return
 
-        # Get the fee growth for each LP position
-        fees_in_range = await get_fees(
+        # Get the scores for each LP position
+        positions_scores = await get_scores(
             web3_provider=web3_provider,
             subtensor=subtensor,
             block_start=block_start,
             block_end=block_end,
         )
 
-        logger.debug(f"Calculated fee growth for {len(fees_in_range)} positions")
+        logger.debug(f"Calculated scores for {len(positions_scores)} positions")
 
         # Calculate L1 norm (sum of absolute values) of the raw scores
         raw_scores = {
-            token_id: position.total_fees_token1_equivalent
-            for token_id, position in fees_in_range.items()
+            token_id: position.reward_score
+            for token_id, position in positions_scores.items()
         }
 
         l1_norm = sum(abs(score) for score in raw_scores.values())
@@ -765,8 +765,8 @@ async def record_scores_for_distribution(
         # we convert this to a json-serializable format
         json_growth_info = json.dumps(
             {
-                str(token_id): dataclasses.asdict(fees)
-                for token_id, fees in fees_in_range.items()
+                str(token_id): dataclasses.asdict(position)
+                for token_id, position in positions_scores.items()
             }
         )
 
